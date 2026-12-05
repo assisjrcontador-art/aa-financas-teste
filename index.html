@@ -208,7 +208,7 @@ td:first-child,th:first-child{text-align:left}
     <div class="card hero" style="background:linear-gradient(135deg,var(--deep),var(--deep2));color:#fff">
       <div class="hero-eyebrow">Visão do mês</div>
       <div class="top" style="color:#fff">
-        <div><div class="lab" style="color:#bcd0c8">Entrou no mês</div><div class="big" data-v id="tIn">—</div></div>
+        <div><div class="lab" style="color:#bcd0c8">Entrou no mês (recebido)</div><div class="big" data-v id="tIn">—</div></div>
         <div><div class="lab" style="color:#bcd0c8">Já gasto (pago)</div><div class="big" data-v id="tPaid">—</div></div>
         <div><div class="lab" style="color:#bcd0c8">Ainda a pagar</div><div class="big" data-v id="tDue">—</div></div>
         <div><div class="lab" style="color:#bcd0c8">Sobra do mês</div><div class="big" data-v id="tLeft">—</div></div>
@@ -288,7 +288,8 @@ td:first-child,th:first-child{text-align:left}
 
   <section id="screen-reserva" class="hidden">
     <div class="card"><h2>💜 Reserva / Patrimônio</h2>
-      <div class="muted">Total hoje · 0,785% ao mês</div><div style="font-size:28px;font-weight:900" data-v id="patTotal">—</div></div>
+      <div class="muted">Total hoje · 0,785% ao mês</div><div style="font-size:28px;font-weight:900" data-v id="patTotal">—</div>
+      <div class="muted" style="margin-top:6px">Quando você marca uma despesa de reserva como paga, o valor vai sozinho para a reserva que você escolher. Toque no valor de uma reserva para corrigir o saldo.</div></div>
     <div id="patCards"></div>
     <div class="card"><h2>🤝 Empréstimo ao primo Dudu</h2><div id="duduBox"></div></div>
   </section>
@@ -304,7 +305,7 @@ td:first-child,th:first-child{text-align:left}
 <div class="toast" id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
 <script>
-/* V57 — correção: Nubank – Assis DEZ26 = R$ 1.814,75 (confirmado pelo usuário, não R$ 1.500 da planilha); Andressa fica R$ 1.500. V56 — dados da planilha PLANEJAMENTO.xlsx (DEZ26–MAR27) + categorias 50/30/20 aplicadas. V55 — seção 'Meu dinheiro' REMOVIDA (não funcionava: R$ 2.291,83 era meta 20%, não dinheiro livre; o valor real é ~R$ 1.200/pessoa na planilha). Os R$ 2.291,83 por pessoa ficam SÓ no cartão 50/30/20 como 'Meta 20%'. Cartão INCLUÍDO no 50/30/20 (decisão 2026-12-04 23:50): compras no Nubank (Assis/Andressa) contam no Pessoal (20%), junto com o dinheiro livre — assim o alvo de R$ 2.291,83 fica coerente. A fatura conta 1x, como compras; pagar a fatura NÃO é uma segunda despesa.
+/* V58 — recebimentos parciais de receitas (como as despesas já tinham) + reservas com destino e crédito automático + sons de abertura/toque. V57 — correção: Nubank – Assis DEZ26 = R$ 1.814,75 (confirmado pelo usuário, não R$ 1.500 da planilha); Andressa fica R$ 1.500. V56 — dados da planilha PLANEJAMENTO.xlsx (DEZ26–MAR27) + categorias 50/30/20 aplicadas. V55 — seção 'Meu dinheiro' REMOVIDA (não funcionava: R$ 2.291,83 era meta 20%, não dinheiro livre; o valor real é ~R$ 1.200/pessoa na planilha). Os R$ 2.291,83 por pessoa ficam SÓ no cartão 50/30/20 como 'Meta 20%'. Cartão INCLUÍDO no 50/30/20 (decisão 2026-12-04 23:50): compras no Nubank (Assis/Andressa) contam no Pessoal (20%), junto com o dinheiro livre — assim o alvo de R$ 2.291,83 fica coerente. A fatura conta 1x, como compras; pagar a fatura NÃO é uma segunda despesa.
 /* V51 — redesenho simples e visual (teste). Base de dados: orçamento V45 (meses JAN26–FEV27).
    Sincronização: mesmo Supabase / mesmas funções RPC da V45 (my_finance_state,
    save_finance_state, create_household, join_household), auth anônima.
@@ -322,7 +323,7 @@ td:first-child,th:first-child{text-align:left}
    Ferreira — discrepância anotada pelo usuário: as receitas listadas somam R$ 7.000
    (2.750+250+4.000), mas ele escreveu Total R$ 4.000 e Faltando -R$ 818,33.
    Mantemos o total escrito por ele (editável) e NÃO o alteramos em silêncio. */
-const KEY='aa_finance_v57', V45KEY='aa_finance_v4', USER_KEY='aa_device_user', CLOUD_KEY='aa_cloud_v33';
+const KEY='aa_finance_v58', V45KEY='aa_finance_v4', USER_KEY='aa_device_user', CLOUD_KEY='aa_cloud_v33';
 const SUPABASE_URL='https://oncfvzxwbeioklukwxmx.supabase.co';
 const SUPABASE_KEY='sb_publishable_lMPYFVr-EWWYhwu4RLgdDw_PKC0Tcg5';
 const MONTHS=['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'];
@@ -356,8 +357,8 @@ const months={};
     if(uni){ uni.owner='Assis'; uni.budget=868.33; uni.bucket='Despesas'; }
     else m.expense.push({category:'Unimed — Assis',budget:868.33,owner:'Assis',behavior:'obrigacao',bucket:'Despesas'});
   });
-  return {version:57, user:localStorage.getItem(USER_KEY)||'Assis', scope:'Casal', month:'DEZ26', sound:true, hide:false,
-    months, paid:{}, payments:{}, transfers:[], settled:{}, feiraHalf:800,
+  return {version:58, user:localStorage.getItem(USER_KEY)||'Assis', scope:'Casal', month:'DEZ26', sound:true, hide:false,
+    months, paid:{}, payments:{}, receipts:{}, received:{}, ferreiraReceipts:{}, reserveDest:{}, reserveCredits:[], transfers:[], settled:{}, feiraHalf:800,
     ferreira:{receitas:[{name:'Apto 1302',value:2750},{name:'Água 1302',value:250},{name:'Apto 704',value:4000}],
       despesas:[{name:'Unimed',value:868.33},{name:'Psicólogo',value:150},{name:'Vovó',value:1150},{name:'Administração',value:1200},{name:'Caução do 704',value:1450}],
       totalReceitas:4000, psicologoNormal:280},
@@ -372,18 +373,24 @@ const months={};
 };
 }
 let state;
-try{state=JSON.parse(localStorage.getItem(KEY))||defaultState(); if(state.version!==57){state=Object.assign(defaultState(),state); state.version=57;}}catch(e){state=defaultState()}
-migrate52(); migrate54(); migrate55(); migrate56(); migrate57();
+try{state=JSON.parse(localStorage.getItem(KEY))||defaultState(); if(state.version!==58){state=Object.assign(defaultState(),state); state.version=58;}}catch(e){state=defaultState()}
+migrate52(); migrate54(); migrate55(); migrate56(); migrate57(); migrate58();
 let screen='mes';
 function save(){localStorage.setItem(KEY,JSON.stringify(state)); scheduleSync();}
 function persist(){save(); render();}
 function toast(m){const t=document.querySelector('#toast'); t.textContent=m; t.style.display='block'; setTimeout(()=>t.style.display='none',2200);}
 /* --- sons: sem música de fundo; só um bip ao pagar e uma celebração ao fechar o mês --- */
 let AC=null;
-function beep(freq=880,dur=0.09,type='sine',when=0){if(!state.sound)return; try{AC=AC||new (window.AudioContext||window.webkitAudioContext)(); const o=AC.createOscillator(),g=AC.createGain(); o.type=type; o.frequency.value=freq; g.gain.setValueAtTime(.12,AC.currentTime+when); g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+when+dur); o.connect(g).connect(AC.destination); o.start(AC.currentTime+when); o.stop(AC.currentTime+when+dur);}catch(e){}}
+function beep(freq=880,dur=0.09,type='sine',when=0){if(!state.sound)return; try{AC=AC||new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==='suspended')AC.resume(); const o=AC.createOscillator(),g=AC.createGain(); o.type=type; o.frequency.value=freq; g.gain.setValueAtTime(.12,AC.currentTime+when); g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+when+dur); o.connect(g).connect(AC.destination); o.start(AC.currentTime+when); o.stop(AC.currentTime+when+dur);}catch(e){}}
+/* V58 — sons (sem música de fundo): abertura ao tocar em "Entrar" (o navegador
+   bloqueia som antes de um toque, então o som de abertura toca no primeiro
+   toque, não no carregamento), toque suave nas interações, bip ao pagar e
+   celebração ao fechar o mês. Botão 🔔/🔕 no topo liga/desliga (salvo). */
+function soundOpen(){beep(523,.14,'triangle'); beep(784,.2,'triangle',.1); beep(1046,.24,'sine',.2);}
+function soundTap(){beep(660,.04,'sine');}
 function soundPaid(){beep(880,.09); beep(1318,.12,'sine',.08);}
 function soundCelebrate(){[523,659,784,1046].forEach((f,i)=>beep(f,.18,'triangle',i*.11));}
-function toggleSound(){state.sound=!state.sound; document.querySelector('#soundBtn').textContent='🔔'; save(); if(state.sound)soundPaid();}
+function toggleSound(){state.sound=!state.sound; document.querySelector('#soundBtn').textContent=state.sound?'🔔':'🔕'; save(); if(state.sound)soundPaid();}
 function toggleHide(){state.hide=!state.hide; save(); render();}
 function money(v){return state.hide?'R$ ••••':fmt(v)}
 function visibleRows(list){ // V47: Assis vê SÓ owner 'Assis'; Andressa SÓ owner 'Andressa'; itens do Casal SÓ na visão Casal
@@ -419,6 +426,50 @@ function paidAmount(cat,owner,month){
   return state.paid[k]?+((monthData(month||state.month).expense.find(x=>x.category===cat&&x.owner===owner)||{}).budget||0):0;
 }
 function paidAmountItem(x){return paidAmount(x.category,x.owner);}
+/* --- V58: recebimento parcial de receitas (mesma ideia dos gastos) ---
+   Antes, toda receita contava como "Entrou" no dia 01. Agora só o que foi
+   RECEBIDO conta. Orçado = valor da planilha; Recebido = soma dos
+   recebimentos registrados; Falta = Orçado - Recebido. state.receipts é a
+   lista de recebimentos (como state.payments é para gastos); state.received
+   é o flag "recebido por inteiro" (como state.paid é para gastos). */
+function receivedAmount(cat,owner,month){
+  const k=(month||state.month)+'|'+owner+'|'+cat;
+  const list=(state.receipts||{})[k]||[];
+  if(list.length) return list.reduce((a,r)=>a+(+r.amount||0),0);
+  if(state.received&&state.received[k]){const it=(monthData(month||state.month).income||[]).find(x=>x.category===cat&&x.owner===owner); return it?+it.budget||0:0;}
+  return 0;
+}
+function receivedAmountItem(x){return receivedAmount(x.category,x.owner);}
+function ferreiraForMonth(mk){return state.ferreiraMonths[mk]||state.ferreira;}
+function ferreiraReceived(name,month){
+  const k=(month||state.month)+'|'+name;
+  return ((state.ferreiraReceipts||{})[k]||[]).reduce((a,r)=>a+(+r.amount||0),0);
+}
+function ferreiraReceivedTotal(month){
+  const f=ferreiraForMonth(month||state.month);
+  return (f.receitas||[]).reduce((a,r)=>a+ferreiraReceived(r.name,month),0);
+}
+function receivedFerreiraRev(month){return receivedAmount('__ferreira__','Assis',month);}
+/* Reservas: destino de cada despesa de reserva + créditos já aplicados.
+   O crédito é registrado UMA vez, no momento do pagamento (savePayment /
+   togglePaid), nunca recalculado na tela — re-render não duplica. */
+const RESERVES=[{key:'emergencia',label:'R. Emergência',field:'reserva'},{key:'crv',label:'R. CRV',field:'reservaCRV'},{key:'dudu',label:'R. Empréstimo Dudu',field:'emprestimoDudu'},{key:'jurosDudu',label:'R. Juros emp. Dudu',field:'jurosDudu'}];
+function isReserveExpense(x){return (x.bucket||'')==='Investimentos';}
+function reserveDest(cat,owner,month){return (state.reserveDest||{})[(month||state.month)+'|'+owner+'|'+cat]||'';}
+function reserveLabel(key){const r=RESERVES.find(r=>r.key===key); return r?r.label:'';}
+function creditReserve(cat,owner,amount,month){
+  const dest=reserveDest(cat,owner,month); if(!dest||!(+amount>0)) return false;
+  const r=RESERVES.find(r=>r.key===dest); if(!r) return false;
+  state.patrimonio[r.field]=(+state.patrimonio[r.field]||0)+(+amount||0);
+  (state.reserveCredits=state.reserveCredits||[]).push({id:uid(),month:month||state.month,category:cat,owner,amount:+amount,date:new Date().toISOString().slice(0,10),reserve:dest});
+  return true;
+}
+function reverseReserveCredits(cat,owner,month){
+  const k=(month||state.month)+'|'+owner+'|'+cat;
+  const list=(state.reserveCredits||[]).filter(c=>c.month===(month||state.month)&&c.category===cat&&c.owner===owner);
+  list.forEach(c=>{const r=RESERVES.find(r=>r.key===c.reserve); if(r) state.patrimonio[r.field]=Math.max(0,(+state.patrimonio[r.field]||0)-(+c.amount||0));});
+  state.reserveCredits=(state.reserveCredits||[]).filter(c=>!(c.month===(month||state.month)&&c.category===cat&&c.owner===owner));
+}
 /* --- V54: Andressa transfere para Assis pagar a obrigação dela ---
    Plano de Saúde Andressa R$775 + metade da feira (R$800 de R$1.600; feira
    da semana R$400). Na aba dela, transferir quita dia 01. Na aba dele, o
@@ -529,6 +580,23 @@ function migrate57(){
   const m=(state.months||{})['DEZ26'];
   if(m){ (m.expense||[]).forEach(x=>{ if(norm(x.category)==='nubank - assis'&&+x.budget===1500) x.budget=1814.75; }); }
 }
+function migrate58(){
+  if(!state.receipts) state.receipts={};
+  if(!state.received) state.received={};
+  if(!state.ferreiraReceipts) state.ferreiraReceipts={};
+  if(!state.reserveDest) state.reserveDest={};
+  if(!state.reserveCredits) state.reserveCredits=[];
+  /* V57 e anteriores marcavam receita como "paga" (state.paid) sem valor
+     recebido: vira um recebimento do valor cheio, para não perder o dado. */
+  Object.keys(state.paid||{}).forEach(k=>{ if(!state.paid[k]) return;
+    const parts=k.split('|'); const mk=parts[0], ow=parts[1], cat=parts.slice(2).join('|');
+    const mm=state.months[mk]; const it=mm&&(mm.income||[]).find(x=>x.category===cat&&x.owner===ow);
+    if(it && !(state.receipts[k]||[]).length){ state.receipts[k]=[{amount:+it.budget||0,date:''}]; state.received[k]=true; }
+  });
+  /* Reservas pagas em versões antigas NÃO ganham crédito automático: não
+     havia destino escolhido, e adivinhar a reserva seria errado. Elas
+     aparecem pedindo "Para qual reserva?" na linha da despesa. */
+}
 function migrate55(){
   /* V55: cartão entra no Pessoal. Dados salvos de V52-V55 tinham 'Nubank - Assis/
      Andressa' sem categoria (não contava no 50/30/20). Força Pessoal: a fatura é
@@ -543,9 +611,13 @@ function suggestBucket(inp,id){const el=document.querySelector('#'+id); if(el) e
    receitas do mês + receita da Ferreira), não um valor fixo. Os 20% pessoais são
    20% desse total e variam mês a mês com a renda. R$ 1.200 por pessoa era só o
    exemplo do mês em que o usuário falou. */
-function casalEntrou(){
+function casalEntrou(){ /* V58: ORÇADO — o que a planilha prevê que entre */
   const m=monthData(state.month);
   return m.income.reduce((s,x)=>s+(+x.budget||0),0)+ferreiraRevenueAssis();
+}
+function casalRecebido(){ /* V58: REALIZADO — só o que já foi recebido */
+  const m=monthData(state.month);
+  return m.income.reduce((s,x)=>s+receivedAmountItem(x),0)+receivedFerreiraRev();
 }
 function rule503020(){
   /* V50 — Orçado x Realizado (como o usuário desenhou):
@@ -554,7 +626,8 @@ function rule503020(){
      (base Casal), para o % realizado ser comparável com o % orçado.
      Antes a V48 somava o valor ORÇADO de todos os itens como se fosse realizado. */
   const m=monthData(state.month);
-  const entrou=casalEntrou();
+  const entrou=casalEntrou(); /* orçado — base das metas e dos % orçados */
+  const recebido=casalRecebido(); /* realizado — base dos % realizados */
   const targets={Despesas:entrou*.5,Investimentos:entrou*.3,Pessoal:entrou*.2};
   const actuals={Despesas:0,Investimentos:0,Pessoal:0};
   const budgeted={Despesas:0,Investimentos:0,Pessoal:0}; /* V56: soma ORÇADA por balde — os % verdadeiros do orçamento */
@@ -567,14 +640,15 @@ function rule503020(){
     actuals[b]=(actuals[b]||0)+pa;
     if(b==='Pessoal'){ if(isCard(x.category)) pessoalCard+=pa; else pessoalCash+=pa; }
   });
-  return {entrou,targets,actuals,budgeted,pessoalCash,pessoalCard};
+  return {entrou,recebido,targets,actuals,budgeted,pessoalCash,pessoalCard};
 }
 function ruleHTML(){
   const r=rule503020();
   const pct=(v)=>r.entrou>0?Math.round(v/r.entrou*100):0;
+  const pctReal=(v)=>r.recebido>0?Math.round(v/r.recebido*100):0;
   const row=(labelB,emoji,pctTarget,goodWhen)=>{
     const tgt=r.targets[labelB], orc=r.budgeted[labelB]||0, act=r.actuals[labelB]||0;
-    const pOrc=pct(orc), pReal=pct(act), dOrc=pOrc-pctTarget; /* V56: Orçado = % VERDADEIRO do orçamento vs meta */
+    const pOrc=pct(orc), pReal=pctReal(act), dOrc=pOrc-pctTarget; /* V56: Orçado = % VERDADEIRO do orçamento vs meta; V58: Realizado % usa o RECEBIDO, não o orçado */
     const up=dOrc>0, down=dOrc<0;
     const arrow=act>=orc-0.009?'✓':act>0.009?'◐':'○';
     /* Veredito: Despesas acima = ruim; Reservas abaixo = ruim (faltou investir);
@@ -602,10 +676,10 @@ function ruleHTML(){
   const totReal=r.actuals.Despesas+r.actuals.Investimentos+r.actuals.Pessoal;
   const totOrc=r.budgeted.Despesas+r.budgeted.Investimentos+r.budgeted.Pessoal;
   return `<h2>⚖️ 50 / 30 / 20 — Orçado x Realizado</h2>
-  <div class="ovr-rec"><span>💰 Receitas do mês</span><span><b data-v>${money(r.entrou)}</b></span></div>
+  <div class="ovr-rec"><span>💰 Receitas do mês</span><span>Orçado <b data-v>${money(r.entrou)}</b> · Recebido <b data-v>${money(r.recebido)}</b></span></div>
   <button class="btn soft block" onclick="go('categorizar')">Categorizar itens (${uncategorisedCount()} sem categoria)</button>
   ${row('Despesas','🧾',50,'under')}${row('Investimentos','📈',30,'over')}${row('Pessoal','🎉',20,'under')}
-  <div class="ovr-foot">Total orçado: <b data-v>${money(totOrc)}</b> de <b data-v>${money(r.entrou)}</b> (${pct(totOrc)}%). Total realizado: <b data-v>${money(totReal)}</b> (${pct(totReal)}%).</div>`;
+  <div class="ovr-foot">Total orçado: <b data-v>${money(totOrc)}</b> de <b data-v>${money(r.entrou)}</b> (${pct(totOrc)}%). Total realizado: <b data-v>${money(totReal)}</b> (${pctReal(totReal)}% do recebido). Recebido no mês: <b data-v>${money(r.recebido)}</b> de <b data-v>${money(r.entrou)}</b> orçado.</div>`;
 }
 /* --- V50: evolução da parcela + simulador de antecipação --- */
 const FIN_MONTHS={jan:1,fev:2,mar:3,abr:4,mai:5,jun:6,jul:7,ago:8,set:9,out:10,nov:11,dez:12};
@@ -728,24 +802,28 @@ function editFin(key,labelTxt){const f=state.financing; openModal(`<h2>${labelTx
 function editPagas(){const f=state.financing; openModal(`<h2>Parcelas pagas</h2><div class="form"><label>Quantas parcelas já foram pagas?</label><input id="eVal" type="number" min="0" max="360" value="${f.pagas||0}"><button class="btn primary block" onclick="state.financing.pagas=Math.max(0,Math.min(360,+document.querySelector('#eVal').value||0));closeModal();persist()">Salvar</button></div>`);}
 function registerParcela(){const f=state.financing; if((f.pagas||0)>=(f.parcelas||360))return toast('Financiamento quitado 🎉'); f.pagas=(f.pagas||0)+1; soundPaid(); persist(); toast('Parcela registrada: '+f.pagas+'/'+(f.parcelas||360));}
 /* --- abertura (splash) V51: sem escolha de usuário; "Entrar" vai direto, como Assis --- */
-function enterApp(){state.user='Assis'; localStorage.setItem(USER_KEY,'Assis'); const s=document.querySelector('#splash'); if(s)s.classList.add('hidden'); save(); render();}
+function enterApp(){soundOpen(); state.user='Assis'; localStorage.setItem(USER_KEY,'Assis'); const s=document.querySelector('#splash'); if(s)s.classList.add('hidden'); save(); render();}
 function totals(){
   const m=monthData(state.month);
   const inc=visibleRows(m.income), exp=visibleRows(m.expense);
   const ferreiraRev=(state.scope==='Andressa')?0:ferreiraRevenueAssis();
-  const entrou=inc.reduce((s,x)=>s+ (+x.budget||0),0)+ferreiraRev;
+  const entrouOrcado=inc.reduce((s,x)=>s+ (+x.budget||0),0)+ferreiraRev;
+  const entrou=inc.reduce((s,x)=>s+receivedAmountItem(x),0)+((state.scope==='Andressa')?0:receivedFerreiraRev()); /* V58: Entrou = só o RECEBIDO */
+  const ferreiraRecebido=(state.scope==='Andressa')?0:receivedFerreiraRev();
   let pago=0, aPagar=0, settledCount=0;
   exp.forEach(x=>{ const pa=paidAmountItem(x); pago+=pa; const st=settledEntry(x.category,x.owner); if(st&&state.scope==='Andressa'){settledCount++;} else {aPagar+=Math.max(0,(+x.budget||0)-pa);} });
   const totalExp=exp.reduce((s,x)=>s+(+x.budget||0),0);
-  return {inc,exp,entrou,pago,aPagar,totalExp,sobra:entrou-totalExp,ferreiraRev,settledCount};
+  /* V58: sobra REALIZADA = recebido - pago (dinheiro em caixa). A sobra ORÇADA
+     (entrouOrcado - totalExp) continua em sobraOrcada e aparece no rodapé. */
+  return {inc,exp,entrou,entrouOrcado,ferreiraRecebido,pago,aPagar,totalExp,sobra:entrou-pago,sobraOrcada:entrouOrcado-totalExp,ferreiraRev,settledCount};
 }
-function go(s){screen=s; document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));
+function go(s){soundTap(); screen=s; document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));
   ['mes','lancar','resumo','ferreira','reserva','categorizar'].forEach(x=>document.querySelector('#screen-'+x).classList.toggle('hidden',x!==s));
   if(s==='categorizar') renderCategorise();
   if(s==='lancar'){const fm=document.querySelector('#fMonth'); fm.innerHTML=MONTH_KEYS.map(k=>`<option ${k===state.month?'selected':''} value="${k}">${label(k)}</option>`).join('');}
   render();}
 function render(){
-  document.querySelector('#soundBtn').textContent='🔔';
+  document.querySelector('#soundBtn').textContent=state.sound?'🔔':'🔕';
   document.querySelector('#scope').innerHTML=['Assis','Andressa','Casal'].map(s=>`<button class="${state.scope===s?'on':''}" onclick="setScope('${s}')">${s}</button>`).join('');
   document.querySelector('#scopeNote').textContent='';
   document.querySelector('#months').innerHTML=MONTH_KEYS.map(k=>`<button class="${k===state.month?'on':''}" onclick="setMonth('${k}')">${k.slice(0,3)}/${k.slice(-2)}${monthData(k).closed?' ✓':''}</button>`).join('');
@@ -754,13 +832,14 @@ function render(){
   document.querySelector('#tPaid').textContent=money(t.pago);
   document.querySelector('#tDue').textContent=money(t.aPagar);
   const leftEl=document.querySelector('#tLeft'); leftEl.textContent=money(t.sobra); leftEl.className='big '+(t.sobra<0?'neg':'pos');
-  const pct=t.entrou>0?Math.min(100,Math.round(t.pago/t.entrou*100)):0;
+  const pct=t.entrouOrcado>0?Math.min(100,Math.round(t.entrou/t.entrouOrcado*100)):0;
   document.querySelector('#tBar').innerHTML=`<i style="width:${pct}%"></i>`;
   document.querySelector('#tBar').classList.toggle('red',t.sobra<0);
-  document.querySelector('#tBarTxt').textContent=`${pct}% pago · ${t.exp.filter(x=>paidAmountItem(x)>=(+x.budget||0)).length+(t.settledCount||0)}/${t.exp.length} pagas`;
+  document.querySelector('#tBarTxt').textContent=`${money(t.entrou)} recebido de ${money(t.entrouOrcado)} orçado · sobra orçada ${money(t.sobraOrcada)} · ${t.exp.filter(x=>paidAmountItem(x)>=(+x.budget||0)).length+(t.settledCount||0)}/${t.exp.length} pagas`;
   document.querySelector('#incTotal').textContent=fmt(t.entrou);
   document.querySelector('#expTotal').textContent=fmt(t.totalExp);
-  const ferRow=t.ferreiraRev>0?`<div class="row"><span><span class="name">Ferreira Imóveis → Assis</span><br><span class="tag">Administração + Unimed + Psicólogo · entra na visão Assis e Casal</span></span><span class="val" data-v>${money(t.ferreiraRev)}</span></div>`:'';
+  const frFalta=Math.max(0,t.ferreiraRev-t.ferreiraRecebido), frFull=t.ferreiraRev>0&&t.ferreiraRecebido>=t.ferreiraRev-0.009;
+  const ferRow=t.ferreiraRev>0?`<div class="row ${frFull?'paid':''}" style="flex-wrap:wrap"><button class="chk ${frFull?'on':''}" onclick="toggleFerreiraReceived()" aria-label="Recebido">${frFull?'✓':''}</button><span style="flex:1;min-width:120px"><span class="name">Ferreira Imóveis → Assis</span><br><span class="tag">Administração + Unimed + Psicólogo · Orçado <b data-v>${money(t.ferreiraRev)}</b> · Recebido <b data-v>${money(t.ferreiraRecebido)}</b> · Falta <b data-v>${money(frFalta)}</b></span><div class="progress" style="height:8px;margin-top:6px"><i style="width:${t.ferreiraRev>0?Math.min(100,Math.round(t.ferreiraRecebido/t.ferreiraRev*100)):0}%;background:var(--green)"></i></div></span><span style="display:flex;flex-direction:column;gap:6px"><span class="val" data-v>${money(t.ferreiraRev)}</span><button class="btn soft" style="padding:7px 10px;font-size:12px" onclick="addFerreiraReceipt()">＋ Recebimento</button></span></div>`:'';
   document.querySelector('#incList').innerHTML=(t.inc.map(x=>rowHTML(x,'income')).join('')+ferRow)||'<div class="muted">Sem receitas neste mês / visão.</div>';
   document.querySelector('#expList').innerHTML=t.exp.map(x=>rowHTML(x,'expense')).join('')||'<div class="muted">Sem despesas neste mês / visão.</div>';
   document.querySelector('#ruleCard').innerHTML=ruleHTML();
@@ -771,46 +850,153 @@ function render(){
     ? `<h2>🏢 Ferreira Imóveis → Assis</h2><div class="small muted">Receita da Ferreira: <b data-v>${money(rev)}</b> (só Assis).</div><button class="btn soft block" onclick="go('ferreira')">Abrir aba Ferreira</button>`
     : `<h2>🏢 Ferreira Imóveis → Assis</h2>
     <div class="row"><span class="name">Receita da Ferreira na sua conta</span><span class="val" data-v>${money(rev)}</span></div>
-    <div class="small muted">Administração + Unimed + Psicólogo · pago pela Ferreira.</div>
+    <div class="row"><span class="name">Já recebido</span><span class="val" data-v>${money(receivedFerreiraRev())}</span></div>
+    <div class="small muted">Administração + Unimed + Psicólogo · pago pela Ferreira. Só o recebido conta como Entrou.</div>
+    <button class="btn soft block" onclick="addFerreiraReceipt()">＋ Registrar recebimento</button>
     <button class="btn soft block" onclick="go('ferreira')">Abrir aba Ferreira</button>`;
   document.querySelector('#closedNote').textContent=monthData(state.month).closed?'Mês fechado ✓':'Mês aberto.';
   renderFerreira(); renderPatrimonio(); renderResumo();
 }
 function rowHTML(x,type){
-  if(type==='income') return `<div class="row"><span><span class="name">${esc(x.category)}</span><br><span class="tag">${esc(x.owner||'Casal')}</span></span><span class="val" data-v onclick="editItem('${type}','${esc(x.category)}','${esc(x.owner||'Casal')}')" style="text-decoration:underline">${money(x.budget)}</span></div>`;
+  if(type==='income'){
+    const ra=receivedAmountItem(x), tot=+x.budget||0, falta=Math.max(0,tot-ra), full=tot>0&&ra>=tot-0.009;
+    return `<div class="row ${full?'paid':''}" style="flex-wrap:wrap"><button class="chk ${full?'on':''}" onclick="toggleReceived('${esc(x.category)}','${esc(x.owner||'Casal')}')" aria-label="Recebido">${full?'✓':''}</button><span style="flex:1;min-width:120px"><span class="name">${esc(x.category)}</span><br><span class="tag">${esc(x.owner||'Casal')} · Orçado <b data-v>${money(tot)}</b> · Recebido <b data-v>${money(ra)}</b> · Falta <b data-v>${money(falta)}</b></span><div class="progress" style="height:8px;margin-top:6px"><i style="width:${tot>0?Math.min(100,Math.round(ra/tot*100)):0}%;background:var(--green)"></i></div></span><span style="display:flex;flex-direction:column;gap:6px"><span class="val" data-v onclick="editItem('${type}','${esc(x.category)}','${esc(x.owner||'Casal')}')" style="text-decoration:underline">${money(tot)}</span><button class="btn soft" style="padding:7px 10px;font-size:12px" onclick="addReceipt('${esc(x.category)}','${esc(x.owner||'Casal')}')">＋ Recebimento</button></span></div>`;
+  }
   const pa=paidAmountItem(x), tot=+x.budget||0, falta=Math.max(0,tot-pa), full=tot>0&&pa>=tot-0.009;
+  const resTag=isReserveExpense(x)?` · → <b>${reserveDest(x.category,x.owner)?esc(reserveLabel(reserveDest(x.category,x.owner))):'escolha a reserva'}</b>`:'';
   const btag=x.bucket?`<span class="pill" onclick="setBucket('${esc(x.category)}','${esc(x.owner||'Casal')}')">${esc(x.bucket)}</span>`:`<span class="pill amber" onclick="setBucket('${esc(x.category)}','${esc(x.owner||'Casal')}')">Sem categoria</span>`;
   const s54=settledEntry(x.category,x.owner);
   const delBadge=s54?(state.scope==='Andressa'?` · ✓ Quitado dia 01 — transferido para Assis`:` · Recebido da Andressa dia 01 — a pagar ao fornecedor`):'';
   const delBtn=s54?`<button class="btn soft" style="padding:7px 10px;font-size:12px" onclick="undoDelegation('${esc(x.category)}','${esc(x.owner||'Casal')}')">Desfazer</button>`:canDelegate(x)?`<button class="btn soft" style="padding:7px 10px;font-size:12px" onclick="transferObligation('${esc(x.category)}','${esc(x.owner||'Casal')}')">${isFeira(x.category)?'Transferir metade — '+money(feiraHalf()):'Transferir para Assis'}</button>`:'';
-  return `<div class="row ${(full||(s54&&state.scope==='Andressa'))?'paid':''}" style="flex-wrap:wrap"><button class="chk ${(full||(s54&&state.scope==='Andressa'))?'on':''}" onclick="togglePaid('${esc(x.category)}','${esc(x.owner||'Casal')}')" aria-label="Quitar">${(full||(s54&&state.scope==='Andressa'))?'✓':''}</button><span style="flex:1;min-width:120px"><span class="name">${esc(x.category)}</span> ${btag}<br><span class="tag">${esc(x.owner||'Casal')} · Orçado <b data-v>${money(tot)}</b> · Pago <b data-v>${money(pa)}</b> · Falta <b data-v>${money(falta)}</b>${delBadge}</span><div class="progress" style="height:8px;margin-top:6px"><i style="width:${tot>0?Math.min(100,Math.round(pa/tot*100)):0}%;background:var(--green)"></i></div></span><span style="display:flex;flex-direction:column;gap:6px"><span class="val" data-v onclick="editItem('${type}','${esc(x.category)}','${esc(x.owner||'Casal')}')" style="text-decoration:underline">${money(tot)}</span><button class="btn soft" style="padding:7px 10px;font-size:12px" onclick="addPayment('${esc(x.category)}','${esc(x.owner||'Casal')}')">＋ Gasto</button>${delBtn}</span></div>`;
+  return `<div class="row ${(full||(s54&&state.scope==='Andressa'))?'paid':''}" style="flex-wrap:wrap"><button class="chk ${(full||(s54&&state.scope==='Andressa'))?'on':''}" onclick="togglePaid('${esc(x.category)}','${esc(x.owner||'Casal')}')" aria-label="Quitar">${(full||(s54&&state.scope==='Andressa'))?'✓':''}</button><span style="flex:1;min-width:120px"><span class="name">${esc(x.category)}</span> ${btag}<br><span class="tag">${esc(x.owner||'Casal')} · Orçado <b data-v>${money(tot)}</b> · Pago <b data-v>${money(pa)}</b> · Falta <b data-v>${money(falta)}</b>${resTag}${delBadge}</span><div class="progress" style="height:8px;margin-top:6px"><i style="width:${tot>0?Math.min(100,Math.round(pa/tot*100)):0}%;background:var(--green)"></i></div></span><span style="display:flex;flex-direction:column;gap:6px"><span class="val" data-v onclick="editItem('${type}','${esc(x.category)}','${esc(x.owner||'Casal')}')" style="text-decoration:underline">${money(tot)}</span><button class="btn soft" style="padding:7px 10px;font-size:12px" onclick="addPayment('${esc(x.category)}','${esc(x.owner||'Casal')}')">＋ Gasto</button>${isReserveExpense(x)?`<button class="btn soft" style="padding:7px 10px;font-size:12px" onclick="chooseReserveDest('${esc(x.category)}','${esc(x.owner||'Casal')}')">Para qual reserva?</button>`:''}${delBtn}</span></div>`;
 }
-function setScope(s){state.scope=s; save(); render();}
-function setMonth(k){state.month=k; save(); render();}
+function setScope(s){soundTap(); state.scope=s; save(); render();}
+function setMonth(k){soundTap(); state.month=k; save(); render();}
 function togglePaid(cat,owner){
   const m=monthData(state.month); const x=m.expense.find(i=>i.category===cat&&i.owner===owner); if(!x)return;
   const k=paidKey(cat,owner), pa=paidAmount(cat,owner), tot=+x.budget||0;
-  if(pa>=tot-0.009){ state.payments[k]=[]; state.paid[k]=false; }
-  else { state.payments[k]=[{amount:tot,date:new Date().toISOString().slice(0,10)}]; state.paid[k]=true; soundPaid(); }
+  if(pa>=tot-0.009){
+    if(isReserveExpense(x)) reverseReserveCredits(cat,owner); /* desfaz o crédito da reserva */
+    state.payments[k]=[]; state.paid[k]=false;
+  }
+  else {
+    if(isReserveExpense(x)&&!reserveDest(cat,owner)){
+      /* reserva sem destino: escolhe primeiro, depois quita e credita */
+      const cur=reserveDest(cat,owner);
+      openModal(`<h2>Para qual reserva vai ${esc(cat)}?</h2><div class="form"><div style="display:flex;flex-direction:column;gap:8px">${RESERVES.map(r=>`<button class="btn" onclick="togglePaidReserve('${esc(cat)}','${esc(owner)}','${r.key}')">${r.label} — ${money(state.patrimonio[r.field])}</button>`).join('')}</div></div>`);
+      return;
+    }
+    const add=Math.max(0,tot-pa);
+    state.payments[k]=[{amount:tot,date:new Date().toISOString().slice(0,10)}]; state.paid[k]=true; soundPaid();
+    if(isReserveExpense(x)) creditReserve(cat,owner,add);
+  }
   persist();
+}
+function togglePaidReserve(cat,owner,key){
+  state.reserveDest[paidKey(cat,owner)]=key;
+  const m=monthData(state.month); const x=m.expense.find(i=>i.category===cat&&i.owner===owner); if(!x)return;
+  const k=paidKey(cat,owner), pa=paidAmount(cat,owner), tot=+x.budget||0;
+  const add=Math.max(0,tot-pa);
+  state.payments[k]=[{amount:tot,date:new Date().toISOString().slice(0,10)}]; state.paid[k]=true; soundPaid();
+  creditReserve(cat,owner,add); closeModal(); persist(); toast('Quitado — foi para '+reserveLabel(key));
 }
 function addPayment(cat,owner){
   const m=monthData(state.month); const x=m.expense.find(i=>i.category===cat&&i.owner===owner); if(!x)return;
   const falta=Math.max(0,(+x.budget||0)-paidAmount(cat,owner));
   const defV=isFeira(cat)?Math.min(400,falta):falta;
+  const resSel=isReserveExpense(x)?`<label>Para qual reserva vai esse valor?</label><select id="pDest"><option value="">Escolher…</option>${RESERVES.map(r=>`<option value="${r.key}" ${reserveDest(cat,owner)===r.key?'selected':''}>${r.label} — ${money(state.patrimonio[r.field])}</option>`).join('')}</select>`:'';
   openModal(`<h2>Registrar gasto — ${esc(cat)}</h2><div class="form">
   <label>Valor gasto (R$) · falta ${money(falta)}${isFeira(cat)?' · feira da semana: R$ 400':''}</label><input id="pVal" type="number" step="0.01" min="0" value="${defV?defV.toFixed(2):''}" placeholder="Ex.: 200">
-  <label>Data</label><input id="pDate" type="date" value="${new Date().toISOString().slice(0,10)}">
+  <label>Data</label><input id="pDate" type="date" value="${new Date().toISOString().slice(0,10)}">${resSel}
   <button class="btn primary block" onclick="savePayment('${esc(cat)}','${esc(owner)}')">Salvar gasto</button></div>`);
 }
 function savePayment(cat,owner){
   const v=+document.querySelector('#pVal').value||0; if(v<=0)return toast('Informe o valor');
+  const m=monthData(state.month); const x=m.expense.find(i=>i.category===cat&&i.owner===owner);
+  let dest='';
+  if(x&&isReserveExpense(x)){
+    dest=(document.querySelector('#pDest')||{}).value||reserveDest(cat,owner);
+    if(!dest) return toast('Escolha para qual reserva vai esse valor');
+    state.reserveDest[paidKey(cat,owner)]=dest;
+  }
   const d=document.querySelector('#pDate').value||new Date().toISOString().slice(0,10);
   const k=paidKey(cat,owner); (state.payments[k]=state.payments[k]||[]).push({amount:v,date:d});
-  const m=monthData(state.month); const x=m.expense.find(i=>i.category===cat&&i.owner===owner);
-  if(x && paidAmount(cat,owner)>=(+x.budget||0)-0.009){ state.paid[k]=true; soundPaid(); }
-  closeModal(); persist(); toast('Gasto registrado');
+  if(x && paidAmount(cat,owner)>=(+x.budget||0)-0.009){ state.paid[k]=true; }
+  if(x&&isReserveExpense(x)) creditReserve(cat,owner,v);
+  soundPaid(); closeModal(); persist(); toast(isReserveExpense(x)?'Gasto registrado — foi para '+reserveLabel(dest):'Gasto registrado');
 }
+/* --- V58: recebimentos --- */
+function toggleReceived(cat,owner){
+  const m=monthData(state.month); const x=m.income.find(i=>i.category===cat&&i.owner===owner); if(!x)return;
+  const k=paidKey(cat,owner), ra=receivedAmount(cat,owner), tot=+x.budget||0;
+  if(ra>=tot-0.009){ state.receipts[k]=[]; state.received[k]=false; }
+  else { (state.receipts[k]=state.receipts[k]||[]).push({amount:tot,date:new Date().toISOString().slice(0,10)}); state.received[k]=true; soundPaid(); }
+  persist();
+}
+function addReceipt(cat,owner){
+  const m=monthData(state.month); const x=m.income.find(i=>i.category===cat&&i.owner===owner); if(!x)return;
+  const falta=Math.max(0,(+x.budget||0)-receivedAmount(cat,owner));
+  openModal(`<h2>Registrar recebimento — ${esc(cat)}</h2><div class="form">
+  <label>Valor recebido (R$) · falta ${money(falta)}</label><input id="rVal" type="number" step="0.01" min="0" value="${falta?falta.toFixed(2):''}" placeholder="Ex.: 3100">
+  <label>Data</label><input id="rDate" type="date" value="${new Date().toISOString().slice(0,10)}">
+  <button class="btn primary block" onclick="saveReceipt('${esc(cat)}','${esc(owner)}')">Salvar recebimento</button></div>`);
+}
+function saveReceipt(cat,owner){
+  const v=+document.querySelector('#rVal').value||0; if(v<=0)return toast('Informe o valor');
+  const d=document.querySelector('#rDate').value||new Date().toISOString().slice(0,10);
+  const k=paidKey(cat,owner); (state.receipts[k]=state.receipts[k]||[]).push({amount:v,date:d});
+  const m=monthData(state.month); const x=m.income.find(i=>i.category===cat&&i.owner===owner);
+  if(x && receivedAmount(cat,owner)>=(+x.budget||0)-0.009){ state.received[k]=true; }
+  soundPaid(); closeModal(); persist(); toast('Recebimento registrado');
+}
+function toggleFerreiraReceived(){
+  const tot=ferreiraRevenueAssis(), k=paidKey('__ferreira__','Assis'), rec=receivedFerreiraRev();
+  if(rec>=tot-0.009){ state.receipts[k]=[]; state.received[k]=false; }
+  else { (state.receipts[k]=state.receipts[k]||[]).push({amount:tot,date:new Date().toISOString().slice(0,10)}); state.received[k]=true; soundPaid(); }
+  persist();
+}
+function addFerreiraReceipt(){
+  const tot=ferreiraRevenueAssis(), falta=Math.max(0,tot-receivedFerreiraRev());
+  openModal(`<h2>Registrar recebimento — Ferreira → Assis</h2><div class="form">
+  <label>Valor recebido (R$) · falta ${money(falta)} · Administração + Unimed + Psicólogo</label><input id="rVal" type="number" step="0.01" min="0" value="${falta?falta.toFixed(2):''}" placeholder="Ex.: 1200">
+  <label>Data</label><input id="rDate" type="date" value="${new Date().toISOString().slice(0,10)}">
+  <button class="btn primary block" onclick="saveFerreiraReceipt()">Salvar recebimento</button></div>`);
+}
+function saveFerreiraReceipt(){
+  const v=+document.querySelector('#rVal').value||0; if(v<=0)return toast('Informe o valor');
+  const d=document.querySelector('#rDate').value||new Date().toISOString().slice(0,10);
+  const k=paidKey('__ferreira__','Assis'); (state.receipts[k]=state.receipts[k]||[]).push({amount:v,date:d});
+  if(receivedFerreiraRev()>=ferreiraRevenueAssis()-0.009) state.received[k]=true;
+  soundPaid(); closeModal(); persist(); toast('Recebimento da Ferreira registrado');
+}
+function toggleFerreiraItemReceived(i){
+  const f=ferreiraThisMonth(); const r=f.receitas[i]; if(!r)return;
+  const k=state.month+'|'+r.name, rec=ferreiraReceived(r.name);
+  if(rec>=+r.value-0.009){ state.ferreiraReceipts[k]=[]; }
+  else { (state.ferreiraReceipts[k]=state.ferreiraReceipts[k]||[]).push({amount:+r.value,date:new Date().toISOString().slice(0,10)}); soundPaid(); }
+  persist();
+}
+function addFerreiraItemReceipt(i){
+  const f=ferreiraThisMonth(); const r=f.receitas[i]; if(!r)return;
+  const falta=Math.max(0,+r.value-ferreiraReceived(r.name));
+  openModal(`<h2>Registrar recebimento — ${esc(r.name)} (Ferreira)</h2><div class="form">
+  <label>Valor recebido (R$) · falta ${money(falta)}</label><input id="rVal" type="number" step="0.01" min="0" value="${falta?falta.toFixed(2):''}">
+  <label>Data</label><input id="rDate" type="date" value="${new Date().toISOString().slice(0,10)}">
+  <button class="btn primary block" onclick="saveFerreiraItemReceipt(${i})">Salvar recebimento</button></div>`);
+}
+function saveFerreiraItemReceipt(i){
+  const f=ferreiraThisMonth(); const r=f.receitas[i]; if(!r)return;
+  const v=+document.querySelector('#rVal').value||0; if(v<=0)return toast('Informe o valor');
+  const d=document.querySelector('#rDate').value||new Date().toISOString().slice(0,10);
+  const k=state.month+'|'+r.name; (state.ferreiraReceipts[k]=state.ferreiraReceipts[k]||[]).push({amount:v,date:d});
+  soundPaid(); closeModal(); persist(); toast('Recebimento da Ferreira registrado');
+}
+/* --- V58: destino da reserva --- */
+function chooseReserveDest(cat,owner){
+  const cur=reserveDest(cat,owner);
+  openModal(`<h2>Para qual reserva?</h2><div class="form"><div style="display:flex;flex-direction:column;gap:8px">${RESERVES.map(r=>`<button class="btn ${cur===r.key?'primary':''}" onclick="saveReserveDest('${esc(cat)}','${esc(owner)}','${r.key}')">${r.label} — ${money(state.patrimonio[r.field])}</button>`).join('')}</div><div class="small muted">Só vale para os próximos pagamentos. O que já foi para uma reserva não muda.</div></div>`);
+}
+function saveReserveDest(cat,owner,key){const k=paidKey(cat,owner); state.reserveDest[k]=key; closeModal(); persist(); toast('Vai para '+reserveLabel(key));}
 function setBucket(cat,owner){
   openModal(`<h2>Categoria — ${esc(cat)}</h2><div class="form"><div style="display:flex;gap:8px;flex-wrap:wrap">
   <button class="btn" onclick="saveBucket('${esc(cat)}','${esc(owner)}','Despesas')">Despesas · 50%</button>
@@ -890,14 +1076,17 @@ function saveAdd(type){
   if(owner==='Ferreira Imóveis'){const f=ferreiraThisMonth(); (type==='receita'?f.receitas:f.despesas).push({name,value:val}); closeModal(); persist(); toast('Adicionado na Ferreira'); return;}
   const m=monthData(state.month); const list=type==='receita'?m.income:m.expense;
   list.push({category:name,budget:val,owner,behavior:'obrigacao',bucket:document.querySelector('#aBucket').value||bucketFor(name)});
-  if(document.querySelector('#aPaid').checked) state.paid[paidKey(name,owner)]=true;
+  if(document.querySelector('#aPaid').checked){
+    if(type==='receita'){ state.receipts[paidKey(name,owner)]=[{amount:val,date:new Date().toISOString().slice(0,10)}]; state.received[paidKey(name,owner)]=true; }
+    else state.paid[paidKey(name,owner)]=true;
+  }
   closeModal(); persist(); toast('Adicionado');
 }
 function saveLaunch(){
   const type=document.querySelector('#fType').value, name=(document.querySelector('#fName').value||'').trim(), val=+document.querySelector('#fValue').value||0, owner=document.querySelector('#fOwner').value, mk=document.querySelector('#fMonth').value;
   if(!name||val<=0)return toast('Informe nome e valor');
   if(owner==='Ferreira Imóveis'){const f=state.ferreiraMonths[mk]||(state.ferreiraMonths[mk]=clone(state.ferreira)); (type==='receita'?f.receitas:f.despesas).push({name,value:val});}
-  else {const m=state.months[mk]; (type==='receita'?m.income:m.expense).push({category:name,budget:val,owner,behavior:'obrigacao',bucket:document.querySelector('#fBucket').value||bucketFor(name)}); if(document.querySelector('#fPaid').checked) state.paid[mk+'|'+owner+'|'+name]=true;}
+  else {const m=state.months[mk]; (type==='receita'?m.income:m.expense).push({category:name,budget:val,owner,behavior:'obrigacao',bucket:document.querySelector('#fBucket').value||bucketFor(name)}); if(document.querySelector('#fPaid').checked){ if(type==='receita'){ state.receipts[mk+'|'+owner+'|'+name]=[{amount:val,date:new Date().toISOString().slice(0,10)}]; state.received[mk+'|'+owner+'|'+name]=true; } else state.paid[mk+'|'+owner+'|'+name]=true; }}
   state.month=mk; persist(); go('mes'); toast('Lançamento salvo em '+label(mk));
 }
 function closeMonth(){const m=monthData(state.month); if(m.closed)return toast('Este mês já está fechado'); if(!confirm('Fechar '+label(state.month)+'?'))return; m.closed=true; soundCelebrate(); persist(); toast('Mês fechado 🎉');}
@@ -905,7 +1094,7 @@ function copyMonth(){const keys=MONTH_KEYS; const i=keys.indexOf(state.month); i
 /* --- Ferreira --- */
 function renderFerreira(){
   const f=ferreiraThisMonth();
-  document.querySelector('#fRec').innerHTML=f.receitas.map((r,i)=>`<div class="row"><span class="name">${esc(r.name)}</span><span class="val" data-v onclick="editFerreira('receitas',${i})" style="text-decoration:underline">${money(r.value)}</span></div>`).join('');
+  document.querySelector('#fRec').innerHTML=f.receitas.map((r,i)=>{const rec=ferreiraReceived(r.name), falta=Math.max(0,+r.value-rec), full=+r.value>0&&rec>=+r.value-0.009; return `<div class="row ${full?'paid':''}" style="flex-wrap:wrap"><button class="chk ${full?'on':''}" onclick="toggleFerreiraItemReceived(${i})" aria-label="Recebido">${full?'✓':''}</button><span style="flex:1;min-width:120px"><span class="name">${esc(r.name)}</span><br><span class="tag">Orçado <b data-v>${money(r.value)}</b> · Recebido <b data-v>${money(rec)}</b> · Falta <b data-v>${money(falta)}</b></span><div class="progress" style="height:8px;margin-top:6px"><i style="width:${+r.value>0?Math.min(100,Math.round(rec/+r.value*100)):0}%;background:var(--green)"></i></div></span><span style="display:flex;flex-direction:column;gap:6px"><span class="val" data-v onclick="editFerreira('receitas',${i})" style="text-decoration:underline">${money(r.value)}</span><button class="btn soft" style="padding:7px 10px;font-size:12px" onclick="addFerreiraItemReceipt(${i})">＋ Recebimento</button></span></div>`;}).join('');
   document.querySelector('#fDes').innerHTML=f.despesas.map((r,i)=>`<div class="row"><span class="name">${esc(r.name)}</span><span class="val" data-v onclick="editFerreira('despesas',${i})" style="text-decoration:underline">${money(r.value)}</span></div>`).join('');
   const totDes=f.despesas.reduce((s,x)=>s+x.value,0), sumRec=f.receitas.reduce((s,x)=>s+x.value,0);
   document.querySelector('#fTotRec').textContent=money(f.totalReceitas);
@@ -913,7 +1102,7 @@ function renderFerreira(){
   const falt=f.totalReceitas-totDes;
   const fe=document.querySelector('#fFaltando'); fe.textContent=money(falt); fe.className='val '+(falt<0?'neg':'pos');
   document.querySelector('#fFaltandoLab').textContent=falt<0?'Faltando':'Sobra';
-  document.querySelector('#fSumNote').textContent='Soma das linhas de receita: '+fmt(sumRec)+' (o total acima é o que você escreveu: '+fmt(f.totalReceitas)+').';
+  document.querySelector('#fSumNote').textContent='Soma das linhas de receita: '+fmt(sumRec)+' (o total acima é o que você escreveu: '+fmt(f.totalReceitas)+'). Recebido da Ferreira neste mês: '+fmt(ferreiraReceivedTotal())+' de '+fmt(sumRec)+'.';
 }
 function editFerreira(kind,i){const f=ferreiraThisMonth(); const r=f[kind][i];
   openModal(`<h2>Editar — ${esc(r.name)}</h2><div class="form"><label>Valor (R$)</label><input id="eVal" type="number" step="0.01" value="${r.value}"><button class="btn primary block" onclick="ferreiraThisMonth().${kind}[${i}].value=+document.querySelector('#eVal').value||0;closeModal();persist()">Salvar</button></div>`);}
@@ -934,15 +1123,26 @@ function renderPatrimonio(){
   const p=state.patrimonio; const diff=p.bitcoinAtual-p.bitcoinAporte;
   document.querySelector('#patTotal').textContent=money(patTotal());
   const card=(name,val,note,cls)=>`<div class="card ${cls||''}"><div class="row"><span class="name">${name}</span><span class="val" data-v>${money(val)}</span></div><div class="muted">${note}</div></div>`;
+  const credits=(state.reserveCredits||[]);
+  const monthCredits=credits.filter(c=>c.month===state.month);
+  const resCard=(r,note)=>{
+    const val=+p[r.field]||0;
+    const addedMonth=monthCredits.filter(c=>c.reserve===r.key).reduce((a,c)=>a+(+c.amount||0),0);
+    const hist=credits.filter(c=>c.reserve===r.key).slice(-3).reverse().map(c=>`<div class="small">＋ ${money(c.amount)} · ${esc(c.category)} · ${label(c.month)}</div>`).join('');
+    return `<div class="card purple-card"><div class="row"><span class="name">💜 ${r.label}</span><span class="val" data-v onclick="editPat('${r.field}','${r.label}')" style="text-decoration:underline">${money(val)}</span></div>
+    <div class="muted">${note}</div>
+    <div class="small" style="margin-top:6px">Neste mês: <b data-v>+ ${money(addedMonth)}</b> de despesas de reserva pagas</div>
+    ${hist||'<div class="small muted">Nenhum valor enviado ainda — marque uma despesa de reserva como paga.</div>'}</div>`;
+  };
   document.querySelector('#patCards').innerHTML=
     `<div class="card btc-card"><div class="row"><span class="name">₿ Bitcoin</span><span class="val" data-v onclick="editPat('bitcoinAtual','Valor atual do Bitcoin')" style="text-decoration:underline">${money(p.bitcoinAtual)}</span></div>
      <div class="small">Aporte: <b data-v>${money(p.bitcoinAporte)}</b> · Diferença: <b class="${diff<0?'neg':'pos'}" data-v>${money(diff)}</b> (${(diff/p.bitcoinAporte*100).toFixed(1)}%)</div>
      </div>`
-    + card('Reserva',p.reserva,'Caixinha Nubank · rende 0,785% ao mês','purple-card')
-    + card('Reserva CRV',p.reservaCRV,'Caixinha Nubank','purple-card')
-    + card('Juros Dudu',p.jurosDudu,'Caixinha Nubank · juros do empréstimo ao Dudu','purple-card')
-    + card('Ferreira Imóveis',p.ferreiraCaixinha,'Caixinha Nubank · sobra da Ferreira (hoje zerada)','purple-card')
-    + `<div class="card"><div class="row"><span class="name">Empréstimo ao Dudu</span><span class="val" data-v>${money(p.emprestimoDudu)}</span></div></div>`;
+    + resCard(RESERVES[0],'Caixinha Nubank · rende 0,785% ao mês')
+    + resCard(RESERVES[1],'Caixinha Nubank')
+    + resCard(RESERVES[2],'Empréstimo ao primo Dudu — 15/25 parcelas de R$ 100')
+    + resCard(RESERVES[3],'Caixinha Nubank · juros do empréstimo ao Dudu')
+    + card('Ferreira Imóveis',p.ferreiraCaixinha,'Caixinha Nubank · sobra da Ferreira (hoje zerada)','purple-card');
   const paid=p.duduPaid, total=25, rec=paid*100, rem=(total-paid)*100;
   document.querySelector('#duduBox').innerHTML=`<div class="row"><span class="name">Parcelas pagas</span><span class="val">${paid}/25</span></div>
     <div class="progress"><i style="width:${paid/25*100}%"></i></div>
@@ -964,10 +1164,10 @@ function renderResumo(){
 }
 function editCard(p){const c=state.cards[p]; openModal(`<h2>Cartão Nubank — ${p}</h2><div class="form"><label>Limite (R$)</label><input id="cLim" type="number" value="${c.limit}"><label>Fecha dia</label><input id="cFe" type="number" value="${c.closing}"><label>Vence dia</label><input id="cVe" type="number" value="${c.due}"><button class="btn primary block" onclick="state.cards['${p}']={limit:+document.querySelector('#cLim').value||0,closing:+document.querySelector('#cFe').value||13,due:+document.querySelector('#cVe').value||20};closeModal();persist()">Salvar</button></div>`);}
 function importV45(){try{const raw=localStorage.getItem(V45KEY); if(!raw)return toast('Não há dados da V45 neste aparelho'); const d=JSON.parse(raw); Object.keys(d.budget||{}).forEach(k=>{if(state.months[k]){state.months[k].income=d.budget[k].income.map(x=>{const c=norm(x.category); return {category:x.category,budget:+x.budget||0,owner:c==='assis'?'Assis':c==='andressa'?'Andressa':'Casal',bucket:bucketFor(x.category)};}); state.months[k].expense=d.budget[k].expense.map(x=>({category:x.category,budget:+x.budget||0,owner:x.owner||'Casal',behavior:x.behavior||'obrigacao',bucket:bucketFor(x.category)}));}}); persist(); toast('Orçamento da V45 importado');}catch(e){toast('Não foi possível importar');}}
-function exportJSON(){const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='aa-financas-v57-backup.json'; a.click();}
-function resetAll(){if(!confirm('Apagar os dados de TESTE da V57 e voltar ao modelo? Os dados da V45 a V56 não são apagados.'))return; localStorage.removeItem(KEY); state=defaultState(); persist();}
+function exportJSON(){const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='aa-financas-v58-backup.json'; a.click();}
+function resetAll(){if(!confirm('Apagar os dados de TESTE da V58 e voltar ao modelo? Os dados da V45 a V57 não são apagados.'))return; localStorage.removeItem(KEY); state=defaultState(); persist();}
 /* --- modal / sync --- */
-function openModal(html){document.querySelector('#dialog').innerHTML=html; document.querySelector('#modal').classList.add('open');}
+function openModal(html){soundTap(); document.querySelector('#dialog').innerHTML=html; document.querySelector('#modal').classList.add('open');}
 function closeModal(){document.querySelector('#modal').classList.remove('open');}
 document.querySelector('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal();});
 let supa=null,cloudReady=false,cloudLinked=false,cloudSaving=false,cloudTimer=null,cloudChannel=null;
@@ -979,13 +1179,13 @@ function saveCloudMeta(){localStorage.setItem(CLOUD_KEY,JSON.stringify(cloudMeta
 function loadCloudMeta(){try{cloudMeta=Object.assign(cloudMeta,JSON.parse(localStorage.getItem(CLOUD_KEY))||{})}catch(e){}}
 function scheduleSync(){cloudMeta.dirty=true; saveCloudMeta(); clearTimeout(cloudTimer); if(!cloudLinked){syncStatus(navigator.onLine?'Salvo neste aparelho':'Offline · salvo no aparelho'); return;} syncStatus('Sincronizando…'); cloudTimer=setTimeout(pushCloud,450);}
 async function ensureCloudAuth(){if(!window.supabase)throw new Error('Biblioteca de sincronização indisponível'); supa=supa||window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true}}); const {data,error}=await supa.auth.getSession(); if(error)throw error; if(!data.session){const r=await supa.auth.signInAnonymously(); if(r.error)throw r.error;} return true;}
-async function cloudInit(){loadCloudMeta(); if(!navigator.onLine){syncStatus('Offline · dados neste aparelho'); return;} try{syncStatus('Conectando…'); await ensureCloudAuth(); const {data,error}=await supa.rpc('my_finance_state'); if(error)throw error; const row=data&&data[0]; if(row){cloudLinked=true; cloudMeta.householdId=row.household_id; const remote=row.payload||{}; if(remote.version===57){ if(!cloudMeta.dirty){state=Object.assign(defaultState(),remote); localStorage.setItem(KEY,JSON.stringify(state));} cloudMeta.revision=+row.revision; cloudMeta.base=deepClone(state); saveCloudMeta(); render(); syncStatus('Sincronizado em tempo real'); subscribeCloud(); } else { syncStatus('Nuvem com dados da versão anterior — teste usa dados locais'); } } else {cloudLinked=false; syncStatus('Sincronização não configurada — toque para ligar');}}catch(e){syncStatus('Nuvem indisponível · dados seguros no aparelho'); console.warn('cloud',e);}}
+async function cloudInit(){loadCloudMeta(); if(!navigator.onLine){syncStatus('Offline · dados neste aparelho'); return;} try{syncStatus('Conectando…'); await ensureCloudAuth(); const {data,error}=await supa.rpc('my_finance_state'); if(error)throw error; const row=data&&data[0]; if(row){cloudLinked=true; cloudMeta.householdId=row.household_id; const remote=row.payload||{}; if(remote.version===58){ if(!cloudMeta.dirty){state=Object.assign(defaultState(),remote); localStorage.setItem(KEY,JSON.stringify(state));} cloudMeta.revision=+row.revision; cloudMeta.base=deepClone(state); saveCloudMeta(); render(); syncStatus('Sincronizado em tempo real'); subscribeCloud(); } else { syncStatus('Nuvem com dados da versão anterior — teste usa dados locais'); } } else {cloudLinked=false; syncStatus('Sincronização não configurada — toque para ligar');}}catch(e){syncStatus('Nuvem indisponível · dados seguros no aparelho'); console.warn('cloud',e);}}
 async function pushCloud(){if(!cloudLinked||cloudSaving||!navigator.onLine||!cloudMeta.dirty)return; cloudSaving=true; try{await ensureCloudAuth(); const {data,error}=await supa.rpc('save_finance_state',{p_household_id:cloudMeta.householdId,p_expected_revision:cloudMeta.revision,p_payload:state}); if(error)throw error; const row=data&&data[0]; if(row&&row.saved){cloudMeta.revision=+row.revision; cloudMeta.base=deepClone(state); cloudMeta.dirty=false; saveCloudMeta(); syncStatus('Sincronizado agora');}}catch(e){syncStatus('Pendente · salvo no aparelho');}finally{cloudSaving=false;}}
-function subscribeCloud(){if(!supa||!cloudMeta.householdId)return; if(cloudChannel)supa.removeChannel(cloudChannel); cloudChannel=supa.channel('aa-finance-'+cloudMeta.householdId).on('postgres_changes',{event:'UPDATE',schema:'public',table:'finance_state',filter:'household_id=eq.'+cloudMeta.householdId},payload=>{const row=payload.new; if(!row||+row.revision<=cloudMeta.revision)return; const remote=row.payload||{}; if(remote.version===57&&!cloudMeta.dirty){state=Object.assign(defaultState(),remote); localStorage.setItem(KEY,JSON.stringify(state)); cloudMeta.revision=+row.revision; cloudMeta.base=deepClone(state); saveCloudMeta(); render(); syncStatus('Atualizado pelo outro celular');}}).subscribe();}
+function subscribeCloud(){if(!supa||!cloudMeta.householdId)return; if(cloudChannel)supa.removeChannel(cloudChannel); cloudChannel=supa.channel('aa-finance-'+cloudMeta.householdId).on('postgres_changes',{event:'UPDATE',schema:'public',table:'finance_state',filter:'household_id=eq.'+cloudMeta.householdId},payload=>{const row=payload.new; if(!row||+row.revision<=cloudMeta.revision)return; const remote=row.payload||{}; if(remote.version===58&&!cloudMeta.dirty){state=Object.assign(defaultState(),remote); localStorage.setItem(KEY,JSON.stringify(state)); cloudMeta.revision=+row.revision; cloudMeta.base=deepClone(state); saveCloudMeta(); render(); syncStatus('Atualizado pelo outro celular');}}).subscribe();}
 function openSync(){if(!cloudLinked){openModal(`<h2>Unir os dois celulares</h2><div class="form"><label>Código familiar (6+ caracteres)</label><input id="familyCode" placeholder="Código"><button class="btn primary block" onclick="createCloudFamily()">Criar família</button><button class="btn soft block" onclick="joinCloudFamily()">Entrar na família</button><button class="btn block" onclick="closeModal()">Depois</button></div>`); return;} openModal(`<h2>Sincronização do casal</h2><button class="btn primary block" onclick="closeModal();cloudMeta.dirty=true;saveCloudMeta();pushCloud()">Sincronizar agora</button>`);}
 function familyCode(){return (document.querySelector('#familyCode')?.value||'').trim().toUpperCase();}
 async function createCloudFamily(){const code=familyCode(); if(code.length<6)return toast('Use um código com pelo menos 6 caracteres'); try{syncStatus('Criando família…'); await ensureCloudAuth(); const {data,error}=await supa.rpc('create_household',{p_display_name:state.user,p_invite_code:code,p_payload:state}); if(error)throw error; const row=data?.[0]; if(!row)throw new Error('EMPTY'); cloudLinked=true; cloudMeta={householdId:row.household_id,revision:+row.revision,base:deepClone(state),dirty:false}; saveCloudMeta(); closeModal(); subscribeCloud(); syncStatus('Sincronizado · família criada'); toast('Família criada. Use o mesmo código no celular de Andressa');}catch(e){syncStatus('Falha ao criar família'); toast('Falha: '+(e.message||e));}}
-async function joinCloudFamily(){const code=familyCode(); if(code.length<6)return toast('Informe o código familiar'); try{syncStatus('Entrando…'); await ensureCloudAuth(); const {data,error}=await supa.rpc('join_household',{p_display_name:state.user,p_invite_code:code}); if(error)throw error; const row=data?.[0]; if(!row)throw new Error('EMPTY'); const remote=row.payload||{}; if(remote.version===57){state=Object.assign(defaultState(),remote); localStorage.setItem(KEY,JSON.stringify(state));} cloudLinked=true; cloudMeta={householdId:row.household_id,revision:+row.revision,base:deepClone(state),dirty:false}; saveCloudMeta(); closeModal(); render(); subscribeCloud(); syncStatus('Sincronizado com o casal'); toast('Celular conectado');}catch(e){syncStatus('Não foi possível entrar'); toast('Falha: '+(e.message||e));}}
+async function joinCloudFamily(){const code=familyCode(); if(code.length<6)return toast('Informe o código familiar'); try{syncStatus('Entrando…'); await ensureCloudAuth(); const {data,error}=await supa.rpc('join_household',{p_display_name:state.user,p_invite_code:code}); if(error)throw error; const row=data?.[0]; if(!row)throw new Error('EMPTY'); const remote=row.payload||{}; if(remote.version===58){state=Object.assign(defaultState(),remote); localStorage.setItem(KEY,JSON.stringify(state));} cloudLinked=true; cloudMeta={householdId:row.household_id,revision:+row.revision,base:deepClone(state),dirty:false}; saveCloudMeta(); closeModal(); render(); subscribeCloud(); syncStatus('Sincronizado com o casal'); toast('Celular conectado');}catch(e){syncStatus('Não foi possível entrar'); toast('Falha: '+(e.message||e));}}
 if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});}
 if(location.hash==='#app') enterApp();
 render(); cloudInit();
