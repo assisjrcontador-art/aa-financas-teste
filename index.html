@@ -305,11 +305,11 @@ td:first-child,th:first-child{text-align:left}
 <div class="toast" id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
 <script>
-/* V59 — totais da Ferreira somam sozinhos, salvamento com migração de versão + carimbo de tempo na nuvem, pagamentos das despesas da Ferreira, recebimentos parciais (V58) + reservas com destino e crédito automático + sons de abertura/toque. V57 — correção: Nubank – Assis DEZ26 = R$ 1.814,75 (confirmado pelo usuário, não R$ 1.500 da planilha); Andressa fica R$ 1.500. V56 — dados da planilha PLANEJAMENTO.xlsx (DEZ26–MAR27) + categorias 50/30/20 aplicadas. V55 — seção 'Meu dinheiro' REMOVIDA (não funcionava: R$ 2.291,83 era meta 20%, não dinheiro livre; o valor real é ~R$ 1.200/pessoa na planilha). Os R$ 2.291,83 por pessoa ficam SÓ no cartão 50/30/20 como 'Meta 20%'. Cartão INCLUÍDO no 50/30/20 (decisão 2026-12-04 23:50): compras no Nubank (Assis/Andressa) contam no Pessoal (20%), junto com o dinheiro livre — assim o alvo de R$ 2.291,83 fica coerente. A fatura conta 1x, como compras; pagar a fatura NÃO é uma segunda despesa.
+/* V60 — sincronização: o aparelho agora ENVIA os dados locais para a nuvem quando a nuvem está com versão antiga (ex.: V45), e entrar na família também envia os dados locais na hora. Só isso muda nesta versão. V59 — totais da Ferreira somam sozinhos, salvamento com migração de versão + carimbo de tempo na nuvem, pagamentos das despesas da Ferreira, recebimentos parciais (V58) + reservas com destino e crédito automático + sons de abertura/toque. V57 — correção: Nubank – Assis DEZ26 = R$ 1.814,75 (confirmado pelo usuário, não R$ 1.500 da planilha); Andressa fica R$ 1.500. V56 — dados da planilha PLANEJAMENTO.xlsx (DEZ26–MAR27) + categorias 50/30/20 aplicadas. V55 — seção 'Meu dinheiro' REMOVIDA (não funcionava: R$ 2.291,83 era meta 20%, não dinheiro livre; o valor real é ~R$ 1.200/pessoa na planilha). Os R$ 2.291,83 por pessoa ficam SÓ no cartão 50/30/20 como 'Meta 20%'. Cartão INCLUÍDO no 50/30/20 (decisão 2026-12-04 23:50): compras no Nubank (Assis/Andressa) contam no Pessoal (20%), junto com o dinheiro livre — assim o alvo de R$ 2.291,83 fica coerente. A fatura conta 1x, como compras; pagar a fatura NÃO é uma segunda despesa.
 /* V51 — redesenho simples e visual (teste). Base de dados: orçamento V45 (meses JAN26–FEV27).
    Sincronização: mesmo Supabase / mesmas funções RPC da V45 (my_finance_state,
    save_finance_state, create_household, join_household), auth anônima.
-   V59: a chave local é 'aa_finance_v59', mas os dados das versões anteriores (V58, V57…) são importados na primeira abertura — nada se perde na troca de versão.
+   V60: a chave local é 'aa_finance_v60', mas os dados das versões anteriores (V59, V58, V57…) são importados na primeira abertura — nada se perde na troca de versão.
    V51: financiamento com evolução da parcela e simulador de antecipação; regra 50/30/20 DINÂMICA —
    os 20% pessoais são 20% do que entrou no mês (não R$ 1.200 fixos; R$ 1.200 era só o exemplo do mês).
    Financiamento — CONTRATO REAL (prints do usuário, 2026-12-04): contrato 878771588920-0,
@@ -325,7 +325,7 @@ td:first-child,th:first-child{text-align:left}
    as despesas R$ 4.818,33, resultado +R$ 2.181,67 (sobra) — e NÃO mais o Total
    R$ 4.000 / Faltando -R$ 818,33 que ele escreveu. Se o Apto 704 R$ 4.000 não
    entrar nesse mês, ele deve zerar a linha (ou avisar), que o total recalcula. */
-const KEY='aa_finance_v59', V45KEY='aa_finance_v4', USER_KEY='aa_device_user', CLOUD_KEY='aa_cloud_v33';
+const KEY='aa_finance_v60', V45KEY='aa_finance_v4', USER_KEY='aa_device_user', CLOUD_KEY='aa_cloud_v33';
 const SUPABASE_URL='https://oncfvzxwbeioklukwxmx.supabase.co';
 const SUPABASE_KEY='sb_publishable_lMPYFVr-EWWYhwu4RLgdDw_PKC0Tcg5';
 const MONTHS=['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'];
@@ -359,7 +359,7 @@ const months={};
     if(uni){ uni.owner='Assis'; uni.budget=868.33; uni.bucket='Despesas'; }
     else m.expense.push({category:'Unimed — Assis',budget:868.33,owner:'Assis',behavior:'obrigacao',bucket:'Despesas'});
   });
-  return {version:59, updatedAt:Date.now(), user:localStorage.getItem(USER_KEY)||'Assis', scope:'Casal', month:'DEZ26', sound:true, hide:false,
+  return {version:60, updatedAt:Date.now(), user:localStorage.getItem(USER_KEY)||'Assis', scope:'Casal', month:'DEZ26', sound:true, hide:false,
     months, paid:{}, payments:{}, receipts:{}, received:{}, ferreiraReceipts:{}, ferreiraPayments:{}, reserveDest:{}, reserveCredits:[], transfers:[], settled:{}, feiraHalf:800,
     ferreira:{receitas:[{name:'Apto 1302',value:2750},{name:'Água 1302',value:250},{name:'Apto 704',value:4000}],
       despesas:[{name:'Unimed',value:868.33},{name:'Psicólogo',value:150},{name:'Vovó',value:1150},{name:'Administração',value:1200},{name:'Caução do 704',value:1450}],
@@ -374,10 +374,10 @@ const months={};
       sim:{extra:10000,extraMensal:0}},
 };
 }
-const PREV_KEYS=['aa_finance_v58','aa_finance_v57','aa_finance_v56','aa_finance_v55','aa_finance_v54','aa_finance_v53','aa_finance_v52','aa_finance_v51','aa_finance_v50','aa_finance_v49','aa_finance_v48','aa_finance_v47','aa_finance_v46'];
+const PREV_KEYS=['aa_finance_v59','aa_finance_v58','aa_finance_v57','aa_finance_v56','aa_finance_v55','aa_finance_v54','aa_finance_v53','aa_finance_v52','aa_finance_v51','aa_finance_v50','aa_finance_v49','aa_finance_v48','aa_finance_v47','aa_finance_v46'];
 let state, loadedFromStorage=false;
-try{let raw=localStorage.getItem(KEY); if(!raw){for(const pk of PREV_KEYS){const pr=localStorage.getItem(pk); if(pr){raw=pr; break;}}} loadedFromStorage=!!raw; state=raw?JSON.parse(raw):defaultState(); state=Object.assign(defaultState(),state); state.version=59; if(loadedFromStorage) localStorage.setItem(KEY,JSON.stringify(state));}catch(e){state=defaultState()}
-migrate52(); migrate54(); migrate55(); migrate56(); migrate57(); migrate58(); migrate59();
+try{let raw=localStorage.getItem(KEY); if(!raw){for(const pk of PREV_KEYS){const pr=localStorage.getItem(pk); if(pr){raw=pr; break;}}} loadedFromStorage=!!raw; state=raw?JSON.parse(raw):defaultState(); state=Object.assign(defaultState(),state); state.version=60; if(loadedFromStorage) localStorage.setItem(KEY,JSON.stringify(state));}catch(e){state=defaultState()}
+migrate52(); migrate54(); migrate55(); migrate56(); migrate57(); migrate58(); migrate59(); migrate60();
 let screen='mes';
 function save(){state.updatedAt=Date.now(); try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){} const st=document.querySelector('#saveText'); if(st) st.textContent='Salvo \u2713 '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); scheduleSync();}
 function persist(){save(); render();}
@@ -613,6 +613,13 @@ function migrate59(){
     ['receitas','despesas'].forEach(kind=>{ (seed[kind]||[]).forEach(s=>{ const r=(f[kind]||[]).find(x=>norm(x.name)===norm(s.name)); if(r){ if((+r.value||0)===0&&+s.value>0) r.value=+s.value; } else { f[kind].push({name:s.name,value:+s.value}); } }); });
     f.repaired59=true; };
   repair(state.ferreira); Object.values(state.ferreiraMonths||{}).forEach(repair);
+}
+
+function migrate60(){
+  if(!state.updatedAt) state.updatedAt=Date.now();
+  /* V60: só a sincronização muda. Nenhum valor, categoria, reserva ou
+     recebimento é alterado aqui; a migração de dados é a mesma da V59
+     (chave anterior adotada na abertura, acima). */
 }
 function migrate55(){
   /* V55: cartão entra no Pessoal. Dados salvos de V52-V55 tinham 'Nubank - Assis/
@@ -1208,8 +1215,8 @@ function renderResumo(){
 }
 function editCard(p){const c=state.cards[p]; openModal(`<h2>Cartão Nubank — ${p}</h2><div class="form"><label>Limite (R$)</label><input id="cLim" type="number" value="${c.limit}"><label>Fecha dia</label><input id="cFe" type="number" value="${c.closing}"><label>Vence dia</label><input id="cVe" type="number" value="${c.due}"><button class="btn primary block" onclick="state.cards['${p}']={limit:+document.querySelector('#cLim').value||0,closing:+document.querySelector('#cFe').value||13,due:+document.querySelector('#cVe').value||20};closeModal();persist()">Salvar</button></div>`);}
 function importV45(){try{const raw=localStorage.getItem(V45KEY); if(!raw)return toast('Não há dados da V45 neste aparelho'); const d=JSON.parse(raw); Object.keys(d.budget||{}).forEach(k=>{if(state.months[k]){state.months[k].income=d.budget[k].income.map(x=>{const c=norm(x.category); return {category:x.category,budget:+x.budget||0,owner:c==='assis'?'Assis':c==='andressa'?'Andressa':'Casal',bucket:bucketFor(x.category)};}); state.months[k].expense=d.budget[k].expense.map(x=>({category:x.category,budget:+x.budget||0,owner:x.owner||'Casal',behavior:x.behavior||'obrigacao',bucket:bucketFor(x.category)}));}}); persist(); toast('Orçamento da V45 importado');}catch(e){toast('Não foi possível importar');}}
-function exportJSON(){const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='aa-financas-v59-backup.json'; a.click();}
-function resetAll(){if(!confirm('Apagar os dados de TESTE da V59 e voltar ao modelo? Os dados da V45 a V57 não são apagados.'))return; localStorage.removeItem(KEY); state=defaultState(); persist();}
+function exportJSON(){const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='aa-financas-v60-backup.json'; a.click();}
+function resetAll(){if(!confirm('Apagar os dados de TESTE da V60 e voltar ao modelo? Os dados da V45 a V57 não são apagados.'))return; localStorage.removeItem(KEY); state=defaultState(); persist();}
 /* --- modal / sync --- */
 function openModal(html){soundTap(); document.querySelector('#dialog').innerHTML=html; document.querySelector('#modal').classList.add('open');}
 function closeModal(){document.querySelector('#modal').classList.remove('open');}
@@ -1224,20 +1231,22 @@ function loadCloudMeta(){try{cloudMeta=Object.assign(cloudMeta,JSON.parse(localS
 function scheduleSync(){cloudMeta.dirty=true; saveCloudMeta(); clearTimeout(cloudTimer); if(!cloudLinked){syncStatus(navigator.onLine?'Salvo neste aparelho':'Offline · salvo no aparelho'); return;} syncStatus('Sincronizando…'); cloudTimer=setTimeout(pushCloud,450);}
 async function ensureCloudAuth(){if(!window.supabase)throw new Error('Biblioteca de sincronização indisponível'); supa=supa||window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true}}); const {data,error}=await supa.auth.getSession(); if(error)throw error; if(!data.session){const r=await supa.auth.signInAnonymously(); if(r.error)throw r.error;} return true;}
 async function cloudInit(){loadCloudMeta(); if(!navigator.onLine){syncStatus('Offline · dados neste aparelho'); return;} try{syncStatus('Conectando…'); await ensureCloudAuth(); const {data,error}=await supa.rpc('my_finance_state'); if(error)throw error; const row=data&&data[0]; if(row){cloudLinked=true; cloudMeta.householdId=row.household_id; const remote=row.payload||{}; let adopted=false;
-  if(remote.version===59){ const remoteAt=+remote.updatedAt||0, localAt=loadedFromStorage?(+state.updatedAt||0):0; /* instalação nova não tem dado local: localAt=0 para a nuvem poder vencer */
-   /* V59: a nuvem só vence se for MAIS NOVA que o aparelho (carimbo de tempo).
+  if(remote.version>=59){ const remoteAt=+remote.updatedAt||0, localAt=loadedFromStorage?(+state.updatedAt||0):0; /* instalação nova não tem dado local: localAt=0 para a nuvem poder vencer */
+   /* V60 (regra da V59 mantida): a nuvem só vence se for MAIS NOVA que o aparelho (carimbo de tempo).
       Uma cópia velha da nuvem nunca mais apaga uma edição mais nova feita no celular. */
-   if(remoteAt>localAt+1000&&!cloudMeta.dirty){state=Object.assign(defaultState(),remote); state.version=59; localStorage.setItem(KEY,JSON.stringify(state)); adopted=true; syncStatus('Atualizado da nuvem');}
+   if(remoteAt>localAt+1000&&!cloudMeta.dirty){state=Object.assign(defaultState(),remote); state.version=60; localStorage.setItem(KEY,JSON.stringify(state)); adopted=true; syncStatus('Atualizado da nuvem');}
    else if((localAt>remoteAt+1000||cloudMeta.dirty)&&loadedFromStorage){cloudMeta.dirty=true; saveCloudMeta();}
    cloudMeta.revision=+row.revision; cloudMeta.base=deepClone(state); saveCloudMeta(); render(); if(!adopted) syncStatus('Sincronizado em tempo real'); subscribeCloud(); if(cloudMeta.dirty) pushCloud(); }
-  else if(remote.version===58&&!loadedFromStorage){ state=Object.assign(defaultState(),remote); state.version=59; localStorage.setItem(KEY,JSON.stringify(state)); cloudMeta.revision=+row.revision; cloudMeta.base=deepClone(state); cloudMeta.dirty=true; saveCloudMeta(); render(); syncStatus('Dados da V58 trazidos da nuvem'); subscribeCloud(); pushCloud(); }
+  else if(remote.version===58&&!loadedFromStorage){ state=Object.assign(defaultState(),remote); state.version=60; localStorage.setItem(KEY,JSON.stringify(state)); cloudMeta.revision=+row.revision; cloudMeta.base=deepClone(state); cloudMeta.dirty=true; saveCloudMeta(); render(); syncStatus('Dados da V58 trazidos da nuvem'); subscribeCloud(); pushCloud(); }
+  else if(loadedFromStorage){ /* V60: a nuvem está com versão antiga (ex.: V45) e o aparelho tem dados mais novos — o APARELHO vence e ENVIA os dados para a nuvem. Nunca adota o payload velho por cima dos dados locais. */
+   cloudMeta.revision=+row.revision; cloudMeta.base=deepClone(state); cloudMeta.dirty=true; saveCloudMeta(); render(); syncStatus('Enviando dados deste aparelho para a nuvem…'); subscribeCloud(); pushCloud(); }
   else { syncStatus('Nuvem com dados da versão anterior — teste usa dados locais'); } } else {cloudLinked=false; syncStatus('Sincronização não configurada — toque para ligar');}}catch(e){syncStatus('Nuvem indisponível · dados seguros no aparelho'); console.warn('cloud',e);}}
 async function pushCloud(){if(!cloudLinked||cloudSaving||!navigator.onLine||!cloudMeta.dirty)return; cloudSaving=true; try{await ensureCloudAuth(); const {data,error}=await supa.rpc('save_finance_state',{p_household_id:cloudMeta.householdId,p_expected_revision:cloudMeta.revision,p_payload:state}); if(error)throw error; const row=data&&data[0]; if(row&&row.saved){cloudMeta.revision=+row.revision; cloudMeta.base=deepClone(state); cloudMeta.dirty=false; saveCloudMeta(); syncStatus('Sincronizado agora');}}catch(e){syncStatus('Pendente · salvo no aparelho');}finally{cloudSaving=false;}}
-function subscribeCloud(){if(!supa||!cloudMeta.householdId)return; if(cloudChannel)supa.removeChannel(cloudChannel); cloudChannel=supa.channel('aa-finance-'+cloudMeta.householdId).on('postgres_changes',{event:'UPDATE',schema:'public',table:'finance_state',filter:'household_id=eq.'+cloudMeta.householdId},payload=>{const row=payload.new; if(!row||+row.revision<=cloudMeta.revision)return; const remote=row.payload||{}; if(remote.version===59&&!cloudMeta.dirty&&(+remote.updatedAt||0)>(+state.updatedAt||0)){state=Object.assign(defaultState(),remote); localStorage.setItem(KEY,JSON.stringify(state)); cloudMeta.revision=+row.revision; cloudMeta.base=deepClone(state); saveCloudMeta(); render(); syncStatus('Atualizado pelo outro celular');}}).subscribe();}
+function subscribeCloud(){if(!supa||!cloudMeta.householdId)return; if(cloudChannel)supa.removeChannel(cloudChannel); cloudChannel=supa.channel('aa-finance-'+cloudMeta.householdId).on('postgres_changes',{event:'UPDATE',schema:'public',table:'finance_state',filter:'household_id=eq.'+cloudMeta.householdId},payload=>{const row=payload.new; if(!row||+row.revision<=cloudMeta.revision)return; const remote=row.payload||{}; if(remote.version>=59&&!cloudMeta.dirty&&(+remote.updatedAt||0)>(+state.updatedAt||0)){state=Object.assign(defaultState(),remote); state.version=60; localStorage.setItem(KEY,JSON.stringify(state)); cloudMeta.revision=+row.revision; cloudMeta.base=deepClone(state); saveCloudMeta(); render(); syncStatus('Atualizado pelo outro celular');}}).subscribe();}
 function openSync(){if(!cloudLinked){openModal(`<h2>Unir os dois celulares</h2><div class="form"><label>Código familiar (6+ caracteres)</label><input id="familyCode" placeholder="Código"><button class="btn primary block" onclick="createCloudFamily()">Criar família</button><button class="btn soft block" onclick="joinCloudFamily()">Entrar na família</button><button class="btn block" onclick="closeModal()">Depois</button></div>`); return;} openModal(`<h2>Sincronização do casal</h2><button class="btn primary block" onclick="closeModal();cloudMeta.dirty=true;saveCloudMeta();pushCloud()">Sincronizar agora</button>`);}
 function familyCode(){return (document.querySelector('#familyCode')?.value||'').trim().toUpperCase();}
 async function createCloudFamily(){const code=familyCode(); if(code.length<6)return toast('Use um código com pelo menos 6 caracteres'); try{syncStatus('Criando família…'); await ensureCloudAuth(); const {data,error}=await supa.rpc('create_household',{p_display_name:state.user,p_invite_code:code,p_payload:state}); if(error)throw error; const row=data?.[0]; if(!row)throw new Error('EMPTY'); cloudLinked=true; cloudMeta={householdId:row.household_id,revision:+row.revision,base:deepClone(state),dirty:false}; saveCloudMeta(); closeModal(); subscribeCloud(); syncStatus('Sincronizado · família criada'); toast('Família criada. Use o mesmo código no celular de Andressa');}catch(e){syncStatus('Falha ao criar família'); toast('Falha: '+(e.message||e));}}
-async function joinCloudFamily(){const code=familyCode(); if(code.length<6)return toast('Informe o código familiar'); try{syncStatus('Entrando…'); await ensureCloudAuth(); const {data,error}=await supa.rpc('join_household',{p_display_name:state.user,p_invite_code:code}); if(error)throw error; const row=data?.[0]; if(!row)throw new Error('EMPTY'); const remote=row.payload||{}; if(remote.version===59){state=Object.assign(defaultState(),remote); localStorage.setItem(KEY,JSON.stringify(state));} cloudLinked=true; cloudMeta={householdId:row.household_id,revision:+row.revision,base:deepClone(state),dirty:false}; saveCloudMeta(); closeModal(); render(); subscribeCloud(); syncStatus('Sincronizado com o casal'); toast('Celular conectado');}catch(e){syncStatus('Não foi possível entrar'); toast('Falha: '+(e.message||e));}}
+async function joinCloudFamily(){const code=familyCode(); if(code.length<6)return toast('Informe o código familiar'); try{syncStatus('Entrando…'); await ensureCloudAuth(); const {data,error}=await supa.rpc('join_household',{p_display_name:state.user,p_invite_code:code}); if(error)throw error; const row=data?.[0]; if(!row)throw new Error('EMPTY'); const remote=row.payload||{}; if(remote.version>=59){state=Object.assign(defaultState(),remote); state.version=60; localStorage.setItem(KEY,JSON.stringify(state));} cloudLinked=true; cloudMeta={householdId:row.household_id,revision:+row.revision,base:deepClone(state),dirty:true}; saveCloudMeta(); closeModal(); render(); subscribeCloud(); pushCloud(); syncStatus('Sincronizado com o casal'); toast('Celular conectado');}catch(e){syncStatus('Não foi possível entrar'); toast('Falha: '+(e.message||e));}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){} if(cloudMeta.dirty) pushCloud();}});
 window.addEventListener('beforeunload',()=>{try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}});
 if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});}
